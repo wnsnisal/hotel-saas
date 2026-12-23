@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 
-app = FastAPI(title="Hotel Sass API")
+app = FastAPI(title="Hotel SaaS API")
 
 
 @app.get("/api/health")
