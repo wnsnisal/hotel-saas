@@ -1,0 +1,43 @@
+# Git hooks for this repo. Install once with:
+#   cd backend && uv run pre-commit install
+# Runs automatically on `git commit` (fast checks) and `git push` (tests).
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  # General safety checks for every file type
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key # blocks committing private keys
+      - id: check-added-large-files # blocks files over 500 KB
+      - id: check-merge-conflict # blocks leftover <<<<<<< markers
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer # every file ends with one newline
+      - id: trailing-whitespace # removes spaces at line ends
+
+  # Backend tools. "local" + "uv run" = the exact versions pinned in backend/uv.lock
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (lint + auto-fix)
+        entry: uv run --project backend ruff check --fix
+        language: system
+        types_or: [python, pyi]
+        files: ^backend/
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --project backend ruff format
+        language: system
+        types_or: [python, pyi]
+        files: ^backend/
+
+      - id: pytest
+        name: pytest (needs Docker db running)
+        entry: bash -c 'cd backend && uv run pytest -q'
+        language: system
+        pass_filenames: false
+        files: ^backend/
+        stages: [pre-push]
