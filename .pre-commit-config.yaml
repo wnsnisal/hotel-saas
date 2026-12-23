@@ -34,6 +34,14 @@ repos:
         types_or: [python, pyi]
         files: ^backend/
 
+      - id: mypy
+        name: mypy (type check)
+        entry: bash -c 'cd backend && uv run mypy'
+        language: system
+        pass_filenames: false
+        types_or: [python, pyi]
+        files: ^backend/
+
       - id: pytest
         name: pytest (needs Docker db running)
         entry: bash -c 'cd backend && uv run pytest -q'
