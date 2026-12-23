@@ -1,0 +1,10 @@
+[project]
+name = "hotel-saas-backend"
+version = "0.1.0"
+description = "Hotel SaaS backend API"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.168.4",
+    "pydantic-settings>=2.16.4",
+]
