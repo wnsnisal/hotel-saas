@@ -1,0 +1,84 @@
+# Backend CI: lint, type check and test on every push to main and every pull request.
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+
+# The workflow can only read the repo; it cannot push or change anything.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older, still-running check.
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ruff · mypy · pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # A throwaway PostgreSQL 18 just for this run (same version as docker-compose.yaml)
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_USER: hotel
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: hotel_saas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hotel -d hotel_saas"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    # Our app settings read these (there is no .env file in CI)
+    env:
+      APP_ENV: test
+      POSTGRES_USER: hotel
+      POSTGRES_PASSWORD: ci_only_password
+      POSTGRES_DB: hotel_saas
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install Python and dependencies (exactly as in uv.lock)
+        run: uv sync --locked
+
+      - name: Lint (ruff check)
+        run: uv run ruff check .
+
+      - name: Format check (ruff format)
+        run: uv run ruff format --check .
+
+      - name: Type check (mypy)
+        run: uv run mypy
+
+      - name: Migrations apply cleanly (alembic)
+        run: uv run alembic upgrade head
+
+      - name: Tests (pytest)
+        run: uv run pytest -v
